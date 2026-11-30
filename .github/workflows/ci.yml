@@ -1,0 +1,59 @@
+name: CI
+
+# Testes e build do app web a cada push e PR, no padrão do time (modelos/repo-projeto).
+# Sem segredos e sem publicação: nenhum job usa secrets nem faz deploy.
+# O push vale para todas as branches (inclui a main), para o commit da tarefa ter CI antes do PR.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Na main cada merge precisa do próprio resultado: só as outras branches cancelam a execução anterior.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Testes unitários e cobertura
+        run: npm run test:cobertura
+      - name: Build
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web
+          path: coverage/
+          if-no-files-found: ignore
+
+  concluido:
+    # Único check exigido pela regra da main: passa só se nenhum job falhou ou foi cancelado.
+    name: CI concluído
+    if: always()
+    needs: [web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Resultado dos jobs
+        env:
+          RESULTADOS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "Resultados: $RESULTADOS"
+          if echo "$RESULTADOS" | grep -qE '"(failure|cancelled|skipped)"'; then
+            echo "::error::Algum job do CI falhou, foi cancelado ou não rodou."
+            exit 1
+          fi
