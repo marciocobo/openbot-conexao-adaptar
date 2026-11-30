@@ -1,0 +1,12 @@
+{
+  "name": "openbot-conexao-adaptar",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "vitest run",
+    "test:cobertura": "vitest run --coverage"
+  },
+  "dependencies": { "next": "15.0.3", "react": "19.0.0", "react-dom": "19.0.0" },
+  "devDependencies": { "typescript": "5.6.3", "@types/react": "19.0.0", "@types/node": "22.9.0", "vitest": "2.1.5", "@vitest/coverage-v8": "2.1.5" }
+}
