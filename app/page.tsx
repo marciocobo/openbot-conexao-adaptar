@@ -1,7 +1,8 @@
-import { resumo } from "../src/tarefas";
+"use client";
 
-const tarefas = [{ titulo: "Comprar pão", feita: true }, { titulo: "Lavar a louça", feita: false }];
+import { TelaTarefas } from "../src/TelaTarefas";
+import { useTarefas } from "../src/useTarefas";
 
 export default function Pagina() {
-  return (<main><h1>Tarefas</h1><p>{resumo(tarefas)}</p></main>);
+  return <TelaTarefas estado={useTarefas()} />;
 }

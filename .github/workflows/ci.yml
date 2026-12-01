@@ -1,8 +1,10 @@
 name: CI
 
-# Testes e build do app web a cada push e PR, no padrão do time (modelos/repo-projeto).
+# Testes, build e capturas de tela do app web a cada push e PR, no padrão do time (modelos/repo-projeto).
 # Sem segredos e sem publicação: nenhum job usa secrets nem faz deploy.
 # O push vale para todas as branches (inclui a main), para o commit da tarefa ter CI antes do PR.
+# Referências das capturas de tela: um commit com "[gravar-referencias]" na mensagem grava as capturas
+# em vez de compará-las e as publica no artefato "referencias-web", para serem versionadas no repositório.
 on:
   push:
   pull_request:
@@ -22,6 +24,8 @@ jobs:
     timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: "1"
+      # Nunca na main: a mensagem do squash copia a dos commits da branch, e a main precisa comparar.
+      GRAVAR: ${{ github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[gravar-referencias]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,11 +37,27 @@ jobs:
         run: npm run test:cobertura
       - name: Build
         run: npm run build
+      - name: Navegador das capturas de tela
+        run: npx playwright install --with-deps chromium
+      - name: Comparar capturas de tela
+        if: env.GRAVAR != 'true'
+        run: npm run test:capturas
+      - name: Gravar referências das capturas de tela
+        if: env.GRAVAR == 'true'
+        run: npm run test:capturas -- --update-snapshots
+      - uses: actions/upload-artifact@v4
+        if: env.GRAVAR == 'true'
+        with:
+          name: referencias-web
+          path: testes-e2e/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: web
-          path: coverage/
+          path: |
+            coverage/
+            playwright-report/
+            test-results/
           if-no-files-found: ignore
 
   concluido:
